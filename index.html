@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>3D-Möbelplaner online – Räume und Möbel planen</title>
-  <meta name="description" content="Plane dein Arbeitszimmer oder einen eigenen Raum online in 3D: Grundriss zeichnen, Möbel anpassen und Einrichtungsvarianten speichern. Ohne Anmeldung.">
+  <title>Gratis 3D-Möbelplaner online – Räume und Möbel planen</title>
+  <meta name="description" content="Plane Räume und Möbel online in 3D. Komplett gratis, ohne Konto oder Abo. Deine Grundrisse und Entwürfe bleiben lokal in deinem Browser.">
   <link rel="canonical" href="https://luro.github.io/3d-moebelplaner/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="de_CH">
-  <meta property="og:title" content="3D-Möbelplaner online – Räume und Möbel planen">
-  <meta property="og:description" content="Zeichne deinen Grundriss, passe Möbel an und erkunde deine Einrichtung in 3D. Direkt im Browser, ohne Anmeldung.">
+  <meta property="og:title" content="Gratis 3D-Möbelplaner online – Räume und Möbel planen">
+  <meta property="og:description" content="Zeichne deinen Grundriss und erkunde deine Einrichtung in 3D. Wirklich gratis, ohne Konto oder Abo. Deine Entwürfe bleiben in deinem Browser.">
   <meta property="og:url" content="https://luro.github.io/3d-moebelplaner/">
   <meta name="theme-color" content="#f6f3eb">
   <style>
@@ -42,6 +42,8 @@
     .steps li{border-top:2px solid var(--accent);padding-top:1rem}
     .steps p,.answers p{margin-top:.45rem;color:var(--muted)}
     .answers{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem 2rem;margin-top:1.5rem}
+    .promise{padding:1.25rem;background:var(--panel);border:1px solid var(--line);border-radius:.75rem}
+    .browser-copy{max-width:65ch;margin-top:1rem;color:var(--muted)}
     footer{border-top:1px solid var(--line);padding-block:1.35rem 2rem}
     @media(max-width:44rem){.hero,.steps,.answers{grid-template-columns:1fr}.steps{gap:1.25rem}}
   </style>
@@ -54,11 +56,11 @@
   <main class="wrap">
     <section class="hero" aria-labelledby="titel">
       <div>
-        <p class="eyebrow">Raumplanung im Browser</p>
+        <p class="eyebrow">Wirklich gratis · Deine Daten bleiben bei dir</p>
         <h1 id="titel">3D-Möbelplaner für dein Zuhause</h1>
         <p class="intro">Passt der Schrank neben die Tür? Bleibt genug Platz am Schreibtisch? Zeichne deinen Grundriss, passe Möbel an und sieh dir an, wie deine Einrichtung im Raum wirkt.</p>
         <a class="cta" href="./planer.html">Möbelplaner starten</a>
-        <p class="note">Ohne Anmeldung und ohne Installation.</p>
+        <p class="note">Kein Konto, kein Abo, keine kostenpflichtigen Funktionen.</p>
       </div>
       <figure>
         <svg viewBox="0 0 400 345" width="400" height="345" role="img" aria-labelledby="grundriss-titel">
@@ -93,6 +95,20 @@
       </figure>
     </section>
 
+    <section aria-labelledby="versprechen">
+      <h2 id="versprechen">Deine Daten gehören dir. Der Planer kostet nichts.</h2>
+      <div class="answers">
+        <div class="promise">
+          <h3>Nur in deinem Browser, nicht auf einem Server</h3>
+          <p>Der Planer schickt deine Grundrisse, Möbel, gespeicherten Varianten und Einstellungen an keinen Server. Er speichert sie ausschliesslich lokal in deinem Browser. Es gibt keine Cloud-Sicherung: Wenn du die Website-Daten löschst, sind auch deine dort gespeicherten Entwürfe weg. Varianten des Beispiel-Arbeitszimmers kannst du als JSON-Datei sichern.</p>
+        </div>
+        <div class="promise">
+          <h3>Warum wirklich gratis?</h3>
+          <p>Ich habe den Planer für mein eigenes Arbeitszimmer gebaut. Weil es ihn sowieso gibt, teile ich ihn mit allen, die ihn gebrauchen können. Gratis heisst hier: keine Testphase, kein Abo, keine Bezahlschranke. Du kannst alle Funktionen nutzen, ohne zu bezahlen oder ein Konto anzulegen.</p>
+        </div>
+      </div>
+    </section>
+
     <section id="so-gehts" aria-labelledby="ablauf">
       <h2 id="ablauf">Vom Grundriss zur begehbaren 3D-Ansicht</h2>
       <ol class="steps" role="list">
@@ -112,17 +128,8 @@
     </section>
 
     <section aria-labelledby="fragen">
-      <h2 id="fragen">Gut zu wissen</h2>
-      <div class="answers">
-        <div>
-          <h3>Welchen Browser brauche ich?</h3>
-          <p>Für die frei begehbare 3D-Ansicht brauchst du einen aktuellen Browser mit WebGL 2. Ohne WebGL 2 bietet der Beispielraum feste 360°-Standorte und eine bearbeitbare Schrägansicht.</p>
-        </div>
-        <div>
-          <h3>Wo bleiben meine Entwürfe?</h3>
-          <p>Der Planer speichert Räume und Varianten lokal in deinem Browser, nicht in einem Online-Konto. Die Varianten des Beispiel-Arbeitszimmers kannst du zusätzlich als JSON-Datei exportieren.</p>
-        </div>
-      </div>
+      <h2 id="fragen">Welchen Browser brauche ich?</h2>
+      <p class="browser-copy">Für die frei begehbare 3D-Ansicht brauchst du einen aktuellen Browser mit WebGL 2. Ohne WebGL 2 bietet der Beispielraum feste 360°-Standorte und eine bearbeitbare Schrägansicht.</p>
     </section>
   </main>
   <footer class="wrap">
