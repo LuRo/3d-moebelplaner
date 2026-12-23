@@ -8,7 +8,7 @@ permalink: /funktionen/
 
 Plane Möbel und erkunde den eingerichteten Raum direkt im Browser. Der Planer startet mit einem möblierten Arbeitszimmer (4,00 × 3,60 m). Für andere Grundrisse kannst du eigene Räume anlegen.
 
-**[3D-Möbelplaner starten](https://luro.github.io/3d-moebelplaner/)** · [Funktionsseite auf GitHub Pages](https://luro.github.io/3d-moebelplaner/funktionen/)
+**[3D-Möbelplaner direkt starten](https://luro.github.io/3d-moebelplaner/planer.html)** · [Einstiegsseite auf GitHub Pages](https://luro.github.io/3d-moebelplaner/) · [Funktionsseite](https://luro.github.io/3d-moebelplaner/funktionen/)
 
 ## Erste Schritte
 
@@ -24,4 +24,4 @@ Für den vollen 3D-Funktionsumfang brauchst du einen aktuellen Browser mit WebGL
 
 Räume, gespeicherte Varianten und Ansichtseinstellungen bleiben im lokalen Speicher des Browsers. Es gibt keine Anmeldung und keine Synchronisierung. Entwürfe aus der lokalen HTML-Datei erscheinen deshalb nicht automatisch auf GitHub Pages.
 
-Der Planer benötigt keinen Build-Schritt: Lade `index.html` herunter und öffne die Datei im Browser, um ihn lokal zu verwenden. Prüfe Masse und Öffnungswege vor einer Bestellung oder Fertigung am echten Raum und an den Geräten.
+Der Planer benötigt keinen Build-Schritt: Lade `planer.html` herunter und öffne die Datei im Browser, um ihn lokal zu verwenden. Prüfe Masse und Öffnungswege vor einer Bestellung oder Fertigung am echten Raum und an den Geräten.
