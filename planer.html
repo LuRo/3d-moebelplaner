@@ -147,7 +147,7 @@ body.roomPlanOnly :is(main>canvas,#look,#pad){visibility:hidden}
 #ownRoomPlan{position:absolute;inset:17% 8% 17%;width:84%;height:66%;background:#faf9f4;border-radius:12px}
 :is(#roomDialog,#variantSaveDialog,#startupDialog){width:min(580px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:#faf9f4;color:#26382d;border:1px solid var(--line);border-radius:14px;padding:20px}
 #startupDialog::backdrop{background:#15231cb0}
-#startupDialog .row,#measuresForm > .row{flex-wrap:wrap}
+#startupDialog .row,.measureActions .row{flex-wrap:wrap}
 #startupDialog button:not(.primary){background:white;color:inherit}
 #measuresDialog{width:min(960px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:#faf9f4;color:#26382d;border:1px solid var(--line);border-radius:14px;padding:20px}
 #measuresDialog::backdrop{background:#15231cb0}
@@ -158,10 +158,28 @@ body.roomPlanOnly :is(main>canvas,#look,#pad){visibility:hidden}
 #measuresDialog .measureGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;align-items:end}
 #measuresDialog label{display:grid;gap:3px;font-size:13px}
 #measuresDialog .measureRows{display:grid;gap:8px;margin:6px 0}
-#measuresDialog svg{width:100%;max-height:250px}
+#measuresDialog svg{display:block;width:100%;height:clamp(150px,36dvh,320px)}
 #measuresDialog figure{margin:0}
 #measuresDialog dl{display:grid;grid-template-columns:max-content 1fr;gap:3px 8px;font-size:13px}
 #measuresDialog dd{margin:0}
+#measureLayout{display:grid;gap:12px;align-items:start}
+#measureLayout figure{min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:#eeeae0}
+#measureLayout figcaption{font-weight:650}
+#measuresDialog.settingUp #measureLayout dl{display:none}
+#measureLayout .wallDimension{font-size:1.7em;font-weight:700;paint-order:stroke;stroke:#eeeae0;stroke-width:.14em;stroke-linejoin:round}
+#doorMeasureHint{display:block;margin-bottom:8px;color:#4b5e51}
+#measureDetails{padding:10px;border:1px solid var(--line);border-radius:8px}
+#measureDetails summary{font-weight:650;cursor:pointer}
+#measureDetails > .stack{margin-top:8px}
+.measureActions{position:sticky;bottom:-20px;z-index:1;background:#faf9f4;border-top:1px solid var(--line);padding-block:10px}
+@media(min-width:700px){
+ #measureLayout{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+ #measureLayout figure{grid-column:2;grid-row:1 / span 3;position:sticky;top:0}
+ #measureLayout > :not(figure){grid-column:1}
+}
+@media(max-width:380px){
+ #measureLayout .wallDimension{font-size:2em}
+}
 #measuresProblem{color:#8c3324}
 #variantSaveDialog::backdrop{background:#15231cb0}
 #variantSaveDialog :is(input,button){border:1px solid var(--line);border-radius:8px;min-height:36px;padding:6px 10px;font:inherit}
@@ -424,7 +442,7 @@ main>header .title small,body.edit main>header .title small{display:block}
 </div>
 <div id="ownFurnitureEditor" class="stack">
  <div class="row"><h2>Möbel planen</h2><button id="closeOwnFurniture" aria-label="Schliessen">×</button></div>
- <details class="settingsGroup"><summary>Masse und Annahmen</summary><div class="stack"><button id="ownMeasures">Masse dieser Variante bearbeiten</button></div></details>
+ <button id="ownMeasures">Raummasse und Einbauten bearbeiten</button>
  <label><input id="ownOutletMarkers" type="checkbox">Dosen und Schalter markieren</label>
  <details class="settingsGroup"><summary>Bodenbelag</summary><div class="stack">
   <label>Belag und Verlegung<select id="ownFloorLayout"></select></label>
@@ -464,7 +482,6 @@ main>header .title small,body.edit main>header .title small{display:block}
 </aside>
 <dialog id="startupDialog" aria-labelledby="startupTitle">
  <div class="stack">
-  <small>Schritt 1 von 4 · Start wählen</small>
   <h2 id="startupTitle">Wie möchtest du beginnen?</h2>
   <p>Übernimm das möblierte Arbeitszimmer oder richte einen eigenen rechteckigen Raum ein.</p>
   <div class="row"><button id="startupExample" class="primary">Beispielraum öffnen</button><button id="startupNew">Neuen Raum einrichten</button><button id="startupContinue" hidden>Gespeicherten Raum öffnen</button></div>
@@ -475,26 +492,45 @@ main>header .title small,body.edit main>header .title small{display:block}
  <form id="measuresForm" class="stack" novalidate>
   <h2 id="measuresTitle" tabindex="-1">Masse und Annahmen</h2>
   <small id="measuresVariant"></small>
-  <div id="measureSetup" class="stack">
-  <small>Alle Längen in Zentimetern. Positionen werden ab Anfang der gewählten Wand gemessen. Der blaue Punkt markiert den Anfang von Wand 1; danach der Nummerierung folgen.</small>
-  <label id="setupNameLabel" hidden>Raumname<input id="setupName" maxlength="60" required></label>
-  <fieldset><legend>Raum</legend><div class="measureGrid" id="measuresRoom"></div><small id="closingWallNote" hidden>Die letzte Wand schliesst den Grundriss und wird aus den übrigen Wänden berechnet.</small></fieldset>
-  <fieldset><legend>Möbelabstände und Sockelleiste</legend><div class="measureGrid" id="measuresClearances"></div><small>Seitlich: Mindestabstand zu den angrenzenden Wänden. Hinten: Abstand zur Stellwand. Bei kleinerem Abstand als der Sockelleistendicke wird der fehlende Platz als Ausschnitt modelliert.</small></fieldset>
-  <fieldset><legend>Pult</legend><button type="button" id="measuresDeskToggle"></button><div class="measureGrid" id="measuresDesk"></div><small>Die Position wird ab der linken und oberen Kante des umschliessenden Rechtecks gemessen.</small></fieldset>
-  <fieldset><legend>Fenster</legend><div id="measuresWindows" class="measureRows"></div><button type="button" id="measuresAddWindow">Fenster hinzufügen</button></fieldset>
-  <fieldset><legend>Türen</legend><div id="measuresDoors" class="measureRows"></div><button type="button" id="measuresAddDoor">Tür hinzufügen</button></fieldset>
-  <fieldset><legend>Heizkörper</legend><div id="measuresRadiators" class="measureRows"></div><button type="button" id="measuresAddRadiator">Heizkörper hinzufügen</button></fieldset>
-  <fieldset><legend>Vorhangbretter</legend><div id="measuresBoards" class="measureRows"></div><button type="button" id="measuresAddBoard">Vorhangbrett hinzufügen</button><small>Unter der Decke, parallel zur gewählten Wand. Stirnbrett: 5 cm hoch.</small></fieldset>
-  <fieldset><legend>Dosen und Schalter</legend><div id="measuresOutlets" class="measureRows"></div><button type="button" id="measuresAddOutlet">Dose hinzufügen</button><small>Die Masse beziehen sich auf die Mitte der Dose, von der gewählten Wandseite (Blick auf die Wand).</small></fieldset>
+  <div id="measureLayout">
+   <div id="measureBasics" class="stack">
+    <label id="setupNameLabel" hidden>Raumname<input id="setupName" maxlength="60" required></label>
+    <fieldset><legend>Raummasse (cm)</legend><div class="measureGrid" id="measuresRoom"></div><small id="closingWallNote" hidden>Die letzte Wand schliesst den Grundriss und wird aus den übrigen Wänden berechnet.</small></fieldset>
+   </div>
+   <figure class="variantRoomPreview"><figcaption></figcaption><svg role="img" aria-label="Bemasster Grundriss des Entwurfs"></svg><dl></dl></figure>
+   <div id="measureOpenings" class="stack">
+    <h3>Türen und Fenster</h3>
+    <small>Trage vorhandene Türen und Fenster ein, damit du ihren Platz bei der Möblierung berücksichtigen kannst. Miss in Zentimetern ab Wandanfang. Der blaue Punkt im Grundriss markiert den Anfang von Wand 1.</small>
+    <fieldset aria-describedby="doorMeasureHint">
+     <legend>Türen</legend>
+     <small id="doorMeasureHint">Links und rechts gelten vom Raum aus gesehen, mit Blick auf die Tür.</small>
+     <div id="measuresDoors" class="measureRows"></div>
+     <button type="button" id="measuresAddDoor">Tür hinzufügen</button>
+    </fieldset>
+    <fieldset><legend>Fenster</legend><div id="measuresWindows" class="measureRows"></div><button type="button" id="measuresAddWindow">Fenster hinzufügen</button></fieldset>
+    <small id="measureLater" hidden>Steckdosen, Heizkörper und weitere Details kannst du später unter «Möbel planen» → «Raummasse und Einbauten bearbeiten» ergänzen.</small>
+   </div>
+   <details id="measureDetails">
+    <summary>Weitere Einbauten und Abstände</summary>
+    <div class="stack">
+     <small>Alle Längen in Zentimetern.</small>
+     <fieldset><legend>Möbelabstände und Sockelleiste</legend><div class="measureGrid" id="measuresClearances"></div><small>Seitlich: Mindestabstand zu den angrenzenden Wänden. Hinten: Abstand zur Stellwand. Bei kleinerem Abstand als der Sockelleistendicke wird der fehlende Platz als Ausschnitt modelliert.</small></fieldset>
+     <fieldset><legend>Pult</legend><button type="button" id="measuresDeskToggle"></button><div class="measureGrid" id="measuresDesk"></div><small>Die Position wird ab der linken und oberen Kante des umschliessenden Rechtecks gemessen.</small></fieldset>
+     <fieldset><legend>Heizkörper</legend><div id="measuresRadiators" class="measureRows"></div><button type="button" id="measuresAddRadiator">Heizkörper hinzufügen</button></fieldset>
+     <fieldset><legend>Vorhangbretter</legend><div id="measuresBoards" class="measureRows"></div><button type="button" id="measuresAddBoard">Vorhangbrett hinzufügen</button><small>Unter der Decke, parallel zur gewählten Wand. Stirnbrett: 5 cm hoch.</small></fieldset>
+     <fieldset><legend>Dosen und Schalter</legend><div id="measuresOutlets" class="measureRows"></div><button type="button" id="measuresAddOutlet">Dose hinzufügen</button><small>Die Masse beziehen sich auf die Mitte der Dose, von der gewählten Wandseite (Blick auf die Wand).</small></fieldset>
+    </div>
+   </details>
+   <div id="setupFurniture" class="stack" hidden>
+    <small>Wähle für jedes Möbel die Wand und den Abstand in Zentimetern ab Wandanfang. Du kannst diesen Schritt auch mit einem leeren Raum abschliessen.</small>
+    <div id="setupFurnitureRows" class="measureRows"></div>
+    <button id="setupAddFurniture" type="button">Möbel hinzufügen</button>
+   </div>
   </div>
-  <div id="setupFurniture" class="stack" hidden>
-   <small>Wähle für jedes Möbel die Wand und den Abstand zum Wandanfang. Du kannst diesen Schritt auch mit einem leeren Raum abschliessen.</small>
-   <div id="setupFurnitureRows" class="measureRows"></div>
-   <button id="setupAddFurniture" type="button">Möbel hinzufügen</button>
+  <div class="stack measureActions">
+   <small id="measuresProblem" role="alert" hidden></small>
+   <div class="row"><button id="closeMeasures" type="button">Abbrechen</button><button id="setupBack" type="button" hidden>Zurück</button><button id="submitMeasures" class="primary" type="submit">Masse übernehmen</button></div>
   </div>
-  <figure class="variantRoomPreview"><figcaption></figcaption><svg role="img" aria-label="Bemasster Grundriss des Entwurfs"></svg><dl></dl></figure>
-  <small id="measuresProblem" role="alert" hidden></small>
-  <div class="row"><button id="closeMeasures" type="button">Abbrechen</button><button id="setupBack" type="button" hidden>Zurück</button><button id="submitMeasures" class="primary" type="submit">Masse übernehmen</button></div>
  </form>
 </dialog>
 <dialog id="variantSaveDialog" aria-labelledby="variantSaveTitle">
@@ -2228,15 +2264,17 @@ function makePlan(){
   $('#maptext').textContent=panorama?'Grundriss':'Standort antippen';return;
  }
  $('#maptext').textContent=customLayout?'Standort antippen':'Möbel ziehen oder Standort antippen';
+ const W=officeWidth(),H=officeDepth(),room=cfg.roomMeasures,shape=room?roomShape(room):null;
+ const extent=shape?exteriorDoorExtent(room,shape):[];
+ const [l,t,r,b]=roomBounds([[0,0],[W,H],...extent.map(([x,z])=>[x+W/2,z+H/2])]);
  for(const [svg,id] of [[$('#plan svg'),'officeMapFixtures'],[$('#moveMap'),'moveMapFixtures']]){
   let layer=$('#'+id);
   if(!layer){
    layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.id=id;svg.prepend(layer);
   }
-  const W=officeWidth(),H=officeDepth();
-  svg.setAttribute('viewBox',`-12 -12 ${W+24} ${H+24}`);
-  for(const child of svg.children)if(child.matches('path')||child.querySelector('#mapDesk'))child.toggleAttribute('hidden',!!cfg.roomMeasures);
-  layer.innerHTML=cfg.roomMeasures?`<g transform="translate(${W/2} ${H/2})">${roomPlanFixtures(officeRoom(cfg),roomShape(cfg.roomMeasures),showDesk,true)}</g>`:'';
+  svg.setAttribute('viewBox',`${l-12} ${t-12} ${r-l+24} ${b-t+24}`);
+  for(const child of svg.children)if(child.matches('path')||child.querySelector('#mapDesk'))child.toggleAttribute('hidden',!!room);
+  layer.innerHTML=room?`<g transform="translate(${W/2} ${H/2})">${roomPlanFixtures(room,shape,showDesk,true)}</g>`:'';
  }
  const furniture=planFurniture(pos).map(({i,x,y,w,h})=>'<rect '+(i===undefined?'':'data-move-unit="'+i+'" ')+'x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(editing&&i===sel?'#a5dac0':'#d5bea2')+'" stroke="#403932" stroke-width="2"/>').join('');
  $('#unitsMap').innerHTML=furniture;
@@ -2341,14 +2379,14 @@ function roomWindowDivisions(window){
  if(window.leaves===3)return [1/3,2/3];
  return [window.split==='thirdFirst'?1/3:window.split==='thirdLast'?2/3:1/2];
 }
-function drawRoomPlan(svg,points,closed,{selected=-1,ghost=false,draft=false,invalid=false,windows=[],windowSelection=-1,markStart=false}={}){
+function drawRoomPlan(svg,points,closed,{selected=-1,ghost=false,draft=false,invalid=false,windows=[],windowSelection=-1,markStart=false,extent=[]}={}){
  const [left,top,right,bottom]=roomBounds(points),span=max(right-left,bottom-top,100),pad=span*.16;
  const walls=points.slice(0,closed?points.length:-1).map((p,i)=>{
   const q=points[(i+1)%points.length],length=roomDistance(p,q),angle=Math.atan2(q[1]-p[1],q[0]-p[0])*180/PI;
   const pending=draft&&i===selected,color=i===selected?(pending&&invalid?'#8c3324':'#00748a'):'#375949';
   return {
    line:`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${color}"${pending?` stroke-dasharray="${span*.023} ${span*.012}"`:''}/>`,
-   label:`<text transform="translate(${(p[0]+q[0])/2} ${(p[1]+q[1])/2}) rotate(${angle>90?angle-180:angle< -90?angle+180:angle})" y="${-span*.018}" fill="#243d33" stroke="none">${i+1} · ${printNumber.format(+length.toFixed(1))} cm</text>`
+   label:`<text class="wallDimension" transform="translate(${(p[0]+q[0])/2} ${(p[1]+q[1])/2}) rotate(${angle>90?angle-180:angle< -90?angle+180:angle})" y="${-span*.018}" fill="#243d33" stroke="none">${i+1} · ${printNumber.format(+length.toFixed(1))} cm</text>`
   };
  });
  const glazing=windows.map((w,i)=>{
@@ -2365,7 +2403,8 @@ function drawRoomPlan(svg,points,closed,{selected=-1,ghost=false,draft=false,inv
     return line([x-dz*edge,z+dx*edge],[x+dz*edge,z-dx*edge],'#24586d',span*.004);
    }).join('');
  }).join('');
- svg.setAttribute('viewBox',[left-pad,top-pad,right-left+2*pad,bottom-top+2*pad].join(' '));
+ const [l,t,r,b]=extent.length?roomBounds([...points,...extent]):[left,top,right,bottom];
+ svg.setAttribute('viewBox',[l-pad,t-pad,r-l+2*pad,b-t+2*pad].join(' '));
  svg.innerHTML=`<g font-size="${span*.033}" text-anchor="middle" stroke-width="${span*.007}">${closed&&!invalid?`<polygon points="${points.map(p=>p.join(',')).join(' ')}" fill="#e1eadc" stroke="none"/>`:''}${
   ghost&&points.length>=3?`<line x1="${points.at(-1)[0]}" y1="${points.at(-1)[1]}" x2="${points[0][0]}" y2="${points[0][1]}" stroke="#778981" stroke-dasharray="${span*.018} ${span*.013}"/>`:''
  }${walls.map(w=>w.line).join('')}${glazing}${markStart&&points[selected]?`<circle cx="${points[selected][0]}" cy="${points[selected][1]}" r="${span*.012}" fill="#00748a" stroke="none"/>`:''}${walls.map(w=>w.label).join('')}</g>`;
@@ -2412,7 +2451,11 @@ function validateRoomMeasures(room){
    const length=roomWallAxes(shape,v.wall).length;
    if(v.offset+v.width>length+.00001)throw Error(label+': Abstand und Breite überschreiten die Wandlänge.');
    if(sill+v.height>room.height+.00001)throw Error(label+': Oberkante liegt über der Raumhöhe.');
-   if(kind==='Tür'&&!validOpener(v.opener))throw Error(label+': Ungültiger Türöffner.');
+   if(kind==='Tür'){
+    if(!validOpener(v.opener))throw Error(label+': Ungültiger Türöffner.');
+    if(v.swing!==undefined&&!Object.hasOwn(roomDoorSwingLabels,v.swing))throw Error(label+': Ungültige Öffnungsrichtung.');
+    if(v.hinge!==undefined&&!Object.hasOwn(roomDoorHingeLabels,v.hinge))throw Error(label+': Ungültiger Türanschlag.');
+   }
    if(kind==='Heizkörper'&&(!Number.isFinite(v.depth)||v.depth<1||v.depth>100))throw Error(label+': Tiefe von 1 bis 100 cm eingeben.');
    if(openings.some(o=>o.wall===v.wall&&v.offset<o.offset+o.width-.00001&&o.offset<v.offset+v.width-.00001&&sill<o.sill+o.height-.00001&&o.sill<sill+v.height-.00001))throw Error(label+': Überschneidet sich mit einem Fenster, einer Tür oder einem Heizkörper.');
    openings.push({...v,sill,label});
@@ -2447,15 +2490,30 @@ function validateRoomMeasures(room){
  }
  return shape;
 }
+const roomDoorSwingLabels={in:'In den Raum',out:'Aus dem Raum'};
+const roomDoorHingeLabels={left:'Links angeschlagen',right:'Rechts angeschlagen'};
+function roomDoorGeometry(d,shape){
+ const {at,along,inward}=roomWallAxes(shape,d.wall),hand=along[0]*inward[1]-along[1]*inward[0];
+ const hingeAtStart=d.hinge===undefined||(d.hinge==='left')===(hand>0);
+ const u=d.offset+(hingeAtStart?0:d.width),side=hingeAtStart?1:-1,depth=d.swing==='out'?-d.width:d.width;
+ const hinge=at(u,0),open=at(u,depth),end=at(u+side*d.width,0);
+ const arc=Array.from({length:17},(_,j)=>{
+  const a=j*PI/32;return at(u+side*d.width*cos(a),depth*sin(a));
+ });
+ return {hinge,open,end,hingeAtStart,arc,sweep:Number(hand*side*depth<0)};
+}
+function exteriorDoorExtent(room,shape){
+ return (room.doors??[]).filter(d=>d.swing==='out').flatMap(d=>roomDoorGeometry(d,shape).arc);
+}
 function roomFixtures(room,shape,showPult=true){
  const rect=(wall,left,top,width,depth)=>{
   const {at}=roomWallAxes(shape,wall);
   return [at(left,top),at(left+width,top),at(left+width,top+depth),at(left,top+depth)];
  };
- const doors=(room.doors??[]).map((d,i)=>{
-  const {at}=roomWallAxes(shape,d.wall),points=[at(d.offset,0)];
-  for(let j=0;j<=16;j++){const a=j*Math.PI/32;points.push(at(d.offset+d.width*cos(a),d.width*sin(a)))}
-  return {name:'Tür '+(i+1)+' (Schwenkbereich)',type:'door',points};
+ const doors=(room.doors??[]).flatMap((d,i)=>{
+  if(d.swing==='out')return [];
+  const {hinge,arc}=roomDoorGeometry(d,shape);
+  return [{name:'Tür '+(i+1)+' (Schwenkbereich)',type:'door',points:[hinge,...arc]}];
  });
  const radiators=(room.radiators??[]).map((r,i)=>({name:'Heizkörper '+(i+1),type:'radiator',points:rect(r.wall,r.offset,0,r.width,r.depth)}));
  const desk=room.desk;
@@ -2493,7 +2551,7 @@ function variantHasChanges(){
 }
 function renderVariantPlan(figure,name,room,shape,furniture,wallNames=[]){
  const {points}=shape,windows=room.windows??[],doors=room.doors??[];
- const svg=figure.querySelector('svg'),span=drawRoomPlan(svg,points,true,{windows,selected:0,markStart:true});
+ const svg=figure.querySelector('svg'),span=drawRoomPlan(svg,points,true,{windows,selected:0,markStart:true,extent:exteriorDoorExtent(room,shape)});
  const format=v=>printNumber.format(+v.toFixed(1));
  figure.querySelector('figcaption').textContent=name+' · Raumhöhe '+format(room.height)+' cm';
  const polygon=svg.querySelector('polygon');
@@ -2523,7 +2581,10 @@ function writeRoomMeasurements(measures,room,shape,wallNames=[],walls=true){
  };
  if(walls)points.forEach((p,i)=>entry(wallText(i),format(roomDistance(p,points[(i+1)%points.length]))+' cm'));
  const openingText=w=>wallText(w.wall)+' · '+format(w.width)+' × '+format(w.height)+' cm · '+format(w.offset)+' cm ab Wandanfang';
- doors.forEach((d,i)=>entry('Tür T'+(i+1),openingText(d)+' · '+openerLabels[d.opener??'horizontal']));
+ doors.forEach((d,i)=>{
+  const hinge=d.hinge??(roomSide(...shape.triangles[0].map(j=>points[j]))>0?'left':'right');
+  entry('Tür T'+(i+1),openingText(d)+' · '+roomDoorSwingLabels[d.swing??'in']+' · '+roomDoorHingeLabels[hinge]+' · '+openerLabels[d.opener??'horizontal']);
+ });
  if(!doors.length)entry('Türen','Keine hinterlegt');
  windows.forEach((w,i)=>entry('Fenster F'+(i+1),openingText(w)+' · '+format(w.sill)+' cm ab Boden · '+windowDivisionText(w)));
  if(!windows.length)entry('Fenster','Keine hinterlegt');
@@ -2548,8 +2609,7 @@ function roomPlanFixtures(room,shape,showPult=true,walls=false){
   }
  }
  for(const d of room.doors??[]){
-  const {at,along,inward}=roomWallAxes(shape,d.wall),hinge=at(d.offset,0),end=at(d.offset+d.width,0),open=at(d.offset,d.width);
-  const sweep=along[0]*inward[1]-along[1]*inward[0]<0?1:0;
+  const {hinge,end,open,sweep}=roomDoorGeometry(d,shape);
   result.push(`<path d="M${hinge.join(' ')}L${end.join(' ')}" stroke="#f1eee5" stroke-width="5"/><path d="M${hinge.join(' ')}L${open.join(' ')} A${d.width} ${d.width} 0 0 ${sweep} ${end.join(' ')}" stroke="#75553c" stroke-width="2" fill="none"/>`);
  }
  for(const f of roomFixtures(room,shape,showPult).filter(f=>f.type!=='door')){
@@ -2564,7 +2624,7 @@ function roomPlanFixtures(room,shape,showPult=true,walls=false){
 }
 function drawConfiguredOfficePlan(svg){
  const room=cfg.roomMeasures,shape=roomShape(room),W=officeWidth()/2,H=officeDepth()/2;
- drawRoomPlan(svg,shape.points,true,{windows:room.windows});
+ drawRoomPlan(svg,shape.points,true,{windows:room.windows,extent:exteriorDoorExtent(room,shape)});
  svg.firstElementChild.insertAdjacentHTML('beforeend',roomPlanFixtures(room,shape,showDesk)+planFurniture().map(({i,id,x,y,w,h})=>
   `<rect ${i===undefined?'':`data-office-unit="${i}"`} x="${x-W}" y="${y-H}" width="${w}" height="${h}" fill="#d7c3a9" stroke="#635545" stroke-width="1"/><text x="${x-W+w/2}" y="${y-H+h/2}" fill="#222" stroke="none">${id}</text>`
  ).join(''));
@@ -2719,7 +2779,7 @@ function roomMesh(room,shape,furniture=[],selected=-1,office=false){
   const windows=(room.windows??[]).filter(w=>w.wall===i).map(w=>({
    l:w.offset/100,r:min(length,(w.offset+w.width)/100),b:w.sill/100,t:min(height,(w.sill+w.height)/100),divisions:roomWindowDivisions(w)
   }));
-  const doors=(room.doors??[]).filter(d=>d.wall===i).map(d=>({l:d.offset/100,r:(d.offset+d.width)/100,b:0,t:d.height/100,opener:d.opener}));
+  const doors=(room.doors??[]).filter(d=>d.wall===i).map(d=>({l:d.offset/100,r:(d.offset+d.width)/100,b:0,t:d.height/100,opener:d.opener,hingeAtStart:roomDoorGeometry(d,shape).hingeAtStart}));
   const openings=[...windows,...doors],wall=roomWallAxes(shape,i),box=(...args)=>orientedBox(wall,...args);
   const cuts=[...new Set([0,length,...openings.flatMap(w=>[w.l,w.r])])].sort((a,b)=>a-b);
   for(let j=1;j<cuts.length;j++){
@@ -2759,9 +2819,9 @@ function roomMesh(room,shape,furniture=[],selected=-1,office=false){
     quad(u-thick/2,u+thick/2,b+thick,t-thick,frame,front);
    }
   }
-  for(const {l,r,t,opener} of doors){
+  for(const {l,r,t,opener,hingeAtStart} of doors){
    const frame=[.91,.89,.83],W=(r-l)*100,H=t*100,U=(r+l)*50;
-   doorLeaf((u,y,d,w,h,T,c)=>box(u,d,y,w,T,h,c),l*100,r*100,0,H,1,opener??'horizontal',true,frame,[.48,.46,.41],min(100,H*.54));
+   doorLeaf((u,y,d,w,h,T,c)=>box(u,d,y,w,T,h,c),l*100,r*100,0,H,1,opener??'horizontal',hingeAtStart,frame,[.48,.46,.41],min(100,H*.54));
    for(const j of [l*100+1,r*100-1])box(j,2,H/2,2,4,H,frame);
    box(U,2,H-1,W,4,2,frame);
   }
@@ -2890,7 +2950,7 @@ function showRoom(room){
  renderPanel();resize();
 }
 function drawFurnishedPlan(svg,pin=false,forPrint=false){
- const room=activeOwnRoom(),span=drawRoomPlan(svg,ownShape.points,true,{windows:room.windows});
+ const room=activeOwnRoom(),span=drawRoomPlan(svg,ownShape.points,true,{windows:room.windows,extent:exteriorDoorExtent(room,ownShape)});
  const units=ownFurniture.map((f,i)=>{
   const points=roomCabinetCorners(ownShape,f,room),centre=[0,1].map(j=>(points[0][j]+points[2][j])/2);
   return `<g data-room-cabinet="${i}"><polygon points="${points.map(p=>p.join(',')).join(' ')}" fill="${!forPrint&&editing&&i===ownSelected?'#8dccb9':'#d7c3a9'}" stroke="#4d6458" stroke-width="${span*.004}"/><text x="${centre[0]}" y="${centre[1]}" dominant-baseline="middle" fill="#222" stroke="none" font-size="${min(span*.025,f.depth*.56)}">${i+1}</text></g>`;
@@ -2963,7 +3023,7 @@ const measureLists={
  outlets:{id:'#measuresOutlets',name:'Dose',fields:[['height','Ab Boden',0],['offset','Abstand',0]],preset:{wall:0,offset:25,height:25,edge:'left',type:'power'}}
 };
 const officeWallNames=['Fensterseite','rechts','Eingangsseite','links'];
-let measuresSource,measuresWalls,measuresRectangle,measureCount,measureDesk;
+let measuresSource,measuresWalls,measuresRectangle,measureCount,measureDesk,legacyDoorHinge;
 const sourceWindows=new WeakMap();
 function measureNumber(host,label,key,value,min,max){
  const tag=document.createElement('label'),input=document.createElement('input');
@@ -2987,7 +3047,11 @@ function addMeasureRow(key,value,fromSource=false){
  const walls=Array.from({length:measureCount},(_,i)=>[i,'Wand '+(i+1)+(!startupSetup&&!ownRoom?' · '+officeWallNames[i]:'')]);
  measureSelect(grid,'Wand','wall',walls,value.wall);
  for(const [field,label,min,max] of fields)measureNumber(grid,label,field,value[field],min,max);
- if(key==='doors')measureSelect(grid,'Türöffner','opener',Object.entries(openerLabels),value.opener??'horizontal');
+ if(key==='doors'){
+  measureSelect(grid,'Öffnungsrichtung','swing',Object.entries(roomDoorSwingLabels),value.swing??'in');
+  measureSelect(grid,'Anschlag','hinge',Object.entries(roomDoorHingeLabels),value.hinge??(fromSource?legacyDoorHinge:'left'));
+  measureSelect(grid,'Türöffner','opener',Object.entries(openerLabels),value.opener??'horizontal');
+ }
  if(key==='boards')measureSelect(grid,'Stirnbrett','fascia',[[1,'Mit Stirnbrett'],[0,'Ohne Stirnbrett']],Number(value.fascia));
  if(key==='outlets'){
   measureSelect(grid,'Gemessen von','edge',[['left','Linker Wandseite'],['right','Rechter Wandseite']],value.edge);
@@ -3016,6 +3080,7 @@ function openMeasureEditor(source){
  if(!startupSetup&&ownRoom&&ownFormDirty)return ownFurnitureProblem('Übernimm oder verwirf zuerst die eingegebenen Möbelmasse.');
  measuresSource=Object.fromEntries(['name','height','walls','windows','doors','radiators','desk','clearances'].map(key=>[key,clone(source[key]??null)]));
  const shape=roomShape(source),host=$('#measuresRoom');
+ legacyDoorHinge=roomSide(...shape.triangles[0].map(i=>shape.points[i]))>0?'left':'right';
  measureCount=shape.points.length;measuresWalls=source.walls.slice(0,measureCount-1);
  measuresRectangle=measureCount===4&&measuresWalls[1].turn===90&&measuresWalls[2].turn===90&&Math.abs(measuresWalls[0].length-measuresWalls[2].length)<.00001;
  host.replaceChildren();
@@ -3035,6 +3100,7 @@ function openMeasureEditor(source){
   for(const v of rows)addMeasureRow(key,v,true);
  }
  setMeasureDesk(source.desk);
+ $('#measureDetails').open=false;
  renderMeasureStep();
  measuresDialog.showModal();
  (startupSetup?$('#setupName'):$('#measuresTitle')).focus();
@@ -3124,11 +3190,14 @@ measuresForm.onsubmit=e=>{
 };
 function renderMeasureStep(){
  const furnishing=!!startupSetup?.room;
- $('#measureSetup').hidden=furnishing;
+ measuresDialog.classList.toggle('settingUp',!!startupSetup);
+ $('#measureBasics').hidden=$('#measureOpenings').hidden=furnishing;
+ $('#measureDetails').hidden=!!startupSetup;
+ $('#measureLater').hidden=!startupSetup;
  $('#setupNameLabel').hidden=!startupSetup;
  $('#setupFurniture').hidden=$('#setupBack').hidden=!furnishing;
- $('#measuresTitle').textContent=furnishing?'Möbel an den Wänden platzieren':startupSetup?'Raummasse und Einbauten':'Masse und Annahmen';
- $('#measuresVariant').textContent=startupSetup?`Schritt ${furnishing?3:2} von 4`:
+ $('#measuresTitle').textContent=furnishing?'Möbel an den Wänden platzieren':startupSetup?'Raum einrichten':'Raummasse und Einbauten';
+ $('#measuresVariant').textContent=startupSetup?(furnishing?'Schritt 2 von 2 · Möbel':'Schritt 1 von 2 · Raum'):
   $('.title h1').textContent+' · Erst «Speichern» im Fuss sichert die Variante dauerhaft.';
  $('#submitMeasures').textContent=furnishing?'Zum 3D-Planer':startupSetup?'Weiter zur Möblierung':'Masse übernehmen';
  previewMeasures();
@@ -3175,12 +3244,13 @@ $('#setupAddFurniture').onclick=()=>{
  remove.onclick=()=>{group.remove();previewMeasures();$('#setupAddFurniture').focus()};
  previewMeasures();name.focus();
 };
-$('#startupNew').onclick=()=>{
+function startNewRoom(){
  startupSetup={room:null};setupFurnitureRows.replaceChildren();
  $('#setupName').value='Mein Raum';
  startupDialog.close();
  openMeasureEditor({name:$('#setupName').value,height:250,walls:[{length:400,turn:0},{length:360,turn:90},{length:400,turn:90}],windows:[]});
-};
+}
+$('#startupNew').onclick=startNewRoom;
 $('#startupExample').onclick=()=>{
  if(ownRoom){
   if(!storeRooms(roomLibrary,null,message=>{const error=$('#startupProblem');error.textContent=message;error.hidden=false}))return;
@@ -4550,9 +4620,11 @@ $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docu
  try{let gl=canvas.getContext('webgl2',{antialias:true,alpha:false});if(!gl||!window.DecompressionStream)throw Error('360°');await build(gl)}
  catch(e){console.warn(e);await fallback()}
  const savedRoom=loadRooms();
- if(savedRoom)showRoom(savedRoom);
+ const start=new URLSearchParams(location.search).get('start');
+ if(savedRoom&&start!=='example')showRoom(savedRoom);
  resize();draw();$('#loading').hidden=true;setTimeout(hide,4800);
  $('#startupContinue').hidden=!roomLibrary.length;
- startupDialog.showModal()
+ if(start==='new')startNewRoom();
+ else if(start!=='example')startupDialog.showModal();
 })().catch(e=>{$('#loading').textContent='Bitte die HTML-Datei lokal in Chrome oder Edge öffnen.';console.error(e)})
 </script></html>
