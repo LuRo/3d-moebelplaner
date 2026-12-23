@@ -145,7 +145,10 @@ body:not(.edit) #footerSaveGroup{display:none}
 #drawer .variantRoomPreview dd{margin:0}
 body.roomPlanOnly :is(main>canvas,#look,#pad){visibility:hidden}
 #ownRoomPlan{position:absolute;inset:17% 8% 17%;width:84%;height:66%;background:#faf9f4;border-radius:12px}
-:is(#roomDialog,#variantSaveDialog){width:min(580px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:#faf9f4;color:#26382d;border:1px solid var(--line);border-radius:14px;padding:20px}
+:is(#roomDialog,#variantSaveDialog,#startupDialog){width:min(580px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:#faf9f4;color:#26382d;border:1px solid var(--line);border-radius:14px;padding:20px}
+#startupDialog::backdrop{background:#15231cb0}
+#startupDialog .row,#measuresForm > .row{flex-wrap:wrap}
+#startupDialog button:not(.primary){background:white;color:inherit}
 #measuresDialog{width:min(960px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:#faf9f4;color:#26382d;border:1px solid var(--line);border-radius:14px;padding:20px}
 #measuresDialog::backdrop{background:#15231cb0}
 #measuresDialog fieldset{margin:0;border:1px solid var(--line);border-radius:8px;min-width:0}
@@ -459,11 +462,22 @@ main>header .title small,body.edit main>header .title small{display:block}
  <small id="ownFurnitureProblem" role="alert" hidden></small>
 </div>
 </aside>
+<dialog id="startupDialog" aria-labelledby="startupTitle">
+ <div class="stack">
+  <small>Schritt 1 von 4 · Start wählen</small>
+  <h2 id="startupTitle">Wie möchtest du beginnen?</h2>
+  <p>Übernimm das möblierte Arbeitszimmer oder richte einen eigenen rechteckigen Raum ein.</p>
+  <div class="row"><button id="startupExample" class="primary">Beispielraum öffnen</button><button id="startupNew">Neuen Raum einrichten</button><button id="startupContinue" hidden>Gespeicherten Raum öffnen</button></div>
+  <small id="startupProblem" role="alert" hidden></small>
+ </div>
+</dialog>
 <dialog id="measuresDialog" aria-labelledby="measuresTitle">
  <form id="measuresForm" class="stack" novalidate>
-  <h2 id="measuresTitle">Masse und Annahmen</h2>
+  <h2 id="measuresTitle" tabindex="-1">Masse und Annahmen</h2>
   <small id="measuresVariant"></small>
+  <div id="measureSetup" class="stack">
   <small>Alle Längen in Zentimetern. Positionen werden ab Anfang der gewählten Wand gemessen. Der blaue Punkt markiert den Anfang von Wand 1; danach der Nummerierung folgen.</small>
+  <label id="setupNameLabel" hidden>Raumname<input id="setupName" maxlength="60" required></label>
   <fieldset><legend>Raum</legend><div class="measureGrid" id="measuresRoom"></div><small id="closingWallNote" hidden>Die letzte Wand schliesst den Grundriss und wird aus den übrigen Wänden berechnet.</small></fieldset>
   <fieldset><legend>Möbelabstände und Sockelleiste</legend><div class="measureGrid" id="measuresClearances"></div><small>Seitlich: Mindestabstand zu den angrenzenden Wänden. Hinten: Abstand zur Stellwand. Bei kleinerem Abstand als der Sockelleistendicke wird der fehlende Platz als Ausschnitt modelliert.</small></fieldset>
   <fieldset><legend>Pult</legend><button type="button" id="measuresDeskToggle"></button><div class="measureGrid" id="measuresDesk"></div><small>Die Position wird ab der linken und oberen Kante des umschliessenden Rechtecks gemessen.</small></fieldset>
@@ -472,9 +486,15 @@ main>header .title small,body.edit main>header .title small{display:block}
   <fieldset><legend>Heizkörper</legend><div id="measuresRadiators" class="measureRows"></div><button type="button" id="measuresAddRadiator">Heizkörper hinzufügen</button></fieldset>
   <fieldset><legend>Vorhangbretter</legend><div id="measuresBoards" class="measureRows"></div><button type="button" id="measuresAddBoard">Vorhangbrett hinzufügen</button><small>Unter der Decke, parallel zur gewählten Wand. Stirnbrett: 5 cm hoch.</small></fieldset>
   <fieldset><legend>Dosen und Schalter</legend><div id="measuresOutlets" class="measureRows"></div><button type="button" id="measuresAddOutlet">Dose hinzufügen</button><small>Die Masse beziehen sich auf die Mitte der Dose, von der gewählten Wandseite (Blick auf die Wand).</small></fieldset>
+  </div>
+  <div id="setupFurniture" class="stack" hidden>
+   <small>Wähle für jedes Möbel die Wand und den Abstand zum Wandanfang. Du kannst diesen Schritt auch mit einem leeren Raum abschliessen.</small>
+   <div id="setupFurnitureRows" class="measureRows"></div>
+   <button id="setupAddFurniture" type="button">Möbel hinzufügen</button>
+  </div>
   <figure class="variantRoomPreview"><figcaption></figcaption><svg role="img" aria-label="Bemasster Grundriss des Entwurfs"></svg><dl></dl></figure>
   <small id="measuresProblem" role="alert" hidden></small>
-  <div class="row"><button id="closeMeasures" type="button">Abbrechen</button><button class="primary" type="submit">Masse übernehmen</button></div>
+  <div class="row"><button id="closeMeasures" type="button">Abbrechen</button><button id="setupBack" type="button" hidden>Zurück</button><button id="submitMeasures" class="primary" type="submit">Masse übernehmen</button></div>
  </form>
 </dialog>
 <dialog id="variantSaveDialog" aria-labelledby="variantSaveTitle">
@@ -2932,6 +2952,8 @@ function setRoomFurnitureVariants(list,savedName,onError){
  roomLibrary=rooms;ownRoom=room;return true;
 }
 const measuresDialog=$('#measuresDialog'),measuresForm=$('#measuresForm');
+const startupDialog=$('#startupDialog'),setupFurnitureRows=$('#setupFurnitureRows');
+let startupSetup=null;
 const measureProblem=message=>{const el=$('#measuresProblem');el.textContent=message;el.hidden=!message};
 const measureLists={
  windows:{id:'#measuresWindows',name:'Fenster',fields:[['offset','Abstand',0],['width','Breite',20],['height','Höhe',20],['sill','Ab Boden',0]],preset:{wall:0,offset:0,width:100,height:100,sill:80,leaves:2,split:'half'}},
@@ -2962,7 +2984,7 @@ function addMeasureRow(key,value,fromSource=false){
  grid.className='measureGrid';group.append(title,grid);host.append(group);
  const renumber=()=>[...host.children].forEach((row,i)=>{row.firstElementChild.textContent=name+' '+(i+1)});
  renumber();
- const walls=Array.from({length:measureCount},(_,i)=>[i,'Wand '+(i+1)+(!ownRoom?' · '+officeWallNames[i]:'')]);
+ const walls=Array.from({length:measureCount},(_,i)=>[i,'Wand '+(i+1)+(!startupSetup&&!ownRoom?' · '+officeWallNames[i]:'')]);
  measureSelect(grid,'Wand','wall',walls,value.wall);
  for(const [field,label,min,max] of fields)measureNumber(grid,label,field,value[field],min,max);
  if(key==='doors')measureSelect(grid,'Türöffner','opener',Object.entries(openerLabels),value.opener??'horizontal');
@@ -2989,9 +3011,9 @@ function setMeasureDesk(desk){
   for(const [k,label,min] of [['width','Breite',40],['depth','Tiefe',30],['height','Höhe',50],['left','Von links',0],['front','Von der oberen Plankante',0]])measureNumber(host,label,k,desk[k],min);
  }
 }
-function openMeasures(){
- if(ownRoom&&ownFormDirty)return ownFurnitureProblem('Übernimm oder verwirf zuerst die eingegebenen Möbelmasse.');
- const source=ownRoom?activeOwnRoom():officeRoom(cfg);
+function openMeasures(){openMeasureEditor(ownRoom?activeOwnRoom():officeRoom(cfg))}
+function openMeasureEditor(source){
+ if(!startupSetup&&ownRoom&&ownFormDirty)return ownFurnitureProblem('Übernimm oder verwirf zuerst die eingegebenen Möbelmasse.');
  measuresSource=Object.fromEntries(['name','height','walls','windows','doors','radiators','desk','clearances'].map(key=>[key,clone(source[key]??null)]));
  const shape=roomShape(source),host=$('#measuresRoom');
  measureCount=shape.points.length;measuresWalls=source.walls.slice(0,measureCount-1);
@@ -3008,12 +3030,14 @@ function openMeasures(){
  for(const [k,label] of [['side','Seitlich'],['rear','Hinten'],['skirtingHeight','Sockelleiste · Höhe'],['skirtingDepth','Sockelleiste · Dicke']])measureNumber(gaps,label,k,c[k],0,50);
  for(const [key,{id}] of Object.entries(measureLists)){
   $(id).replaceChildren();
-  const rows=key==='boards'?roomBoards(source,shape,!ownRoom):key==='outlets'?roomOutlets(source,shape,!ownRoom):source[key]??[];
+  const office=!startupSetup&&!ownRoom;
+  const rows=key==='boards'?roomBoards(source,shape,office):key==='outlets'?roomOutlets(source,shape,office):source[key]??[];
   for(const v of rows)addMeasureRow(key,v,true);
  }
  setMeasureDesk(source.desk);
- $('#measuresVariant').textContent=$('.title h1').textContent+' · Erst «Speichern» im Fuss sichert die Variante dauerhaft.';
- measuresDialog.showModal();previewMeasures();
+ renderMeasureStep();
+ measuresDialog.showModal();
+ (startupSetup?$('#setupName'):$('#measuresTitle')).focus();
 }
 function readMeasures(host){
  const result={};
@@ -3038,11 +3062,14 @@ function fitVariantWindows(room,shape){
 }
 function measureCandidate(){
  const fields=readMeasures($('#measuresRoom'));
+ const name=startupSetup?$('#setupName').value.trim():measuresSource.name;
+ if(!name||name.length>60)throw Error('Gib einen Raumnamen mit höchstens 60 Zeichen ein.');
  const walls=measuresWalls.map((w,i)=>({turn:w.turn,length:measuresRectangle?i===1?fields.roomDepth:fields.roomWidth:fields['wall'+i]}));
- const room={name:measuresSource.name,height:fields.height,walls,clearances:readMeasures($('#measuresClearances')),desk:measureDesk?readMeasures($('#measuresDesk')):null};
+ const room={name,height:fields.height,walls,clearances:readMeasures($('#measuresClearances')),desk:measureDesk?readMeasures($('#measuresDesk')):null};
  for(const [key,{id}] of Object.entries(measureLists))room[key]=[...$(id).children].map(readMeasures);
- if(ownRoom&&activeOwnRoom().floorSurface!==undefined)room.floorSurface=clone(activeOwnRoom().floorSurface);
+ if(!startupSetup&&ownRoom&&activeOwnRoom().floorSurface!==undefined)room.floorSurface=clone(activeOwnRoom().floorSurface);
  const shrunk=fitVariantWindows(room,roomShape(room,false)),shape=validateRoomMeasures(room);
+ if(startupSetup)return {room,shape,furniture:[],shrunk};
  const c=ownRoom?null:{...cfg,roomMeasures:room},plan=c?{units:dims,design:c,customLayout}:null;
  const [left,top]=roomBounds(shape.points);
  const furniture=ownRoom?ownFurniture.map(f=>roomCabinetCorners(shape,f,room)):planFurniture(offsets(dims),plan).map(({x,y,w,h})=>[[x+left,y+top],[x+w+left,y+top],[x+w+left,y+h+top],[x+left,y+h+top]]);
@@ -3051,8 +3078,10 @@ function measureCandidate(){
 function previewMeasures(){
  try{
   const {room,shape,c,furniture,shrunk}=measureCandidate();
-  renderVariantPlan(measuresForm.querySelector('figure'),'Entwurf',room,shape,furniture,ownRoom?[]:officeWallNames);
-  const issue=ownRoom?ownFurnitureIssue(ownFurniture,room,shape):customLayout?customReason(customLayout,c):reason(dims,c);
+  const items=startupSetup?.room?readSetupFurniture():[];
+  const issue=startupSetup?ownFurnitureIssue(items,room,shape):ownRoom?ownFurnitureIssue(ownFurniture,room,shape):customLayout?customReason(customLayout,c):reason(dims,c);
+  const footprints=startupSetup?.room&&!issue?items.map(f=>roomCabinetCorners(shape,f,room)):furniture;
+  renderVariantPlan(measuresForm.querySelector('figure'),'Entwurf',room,shape,footprints,startupSetup||ownRoom?[]:officeWallNames);
   measureProblem(issue|| (shrunk.length?'Fenster werden verkleinert: '+shrunk.join(', ')+'.':''));
  }catch(error){
   measuresForm.querySelector('figcaption').textContent='Kein gültiger Entwurf für diese Eingaben';
@@ -3061,7 +3090,12 @@ function previewMeasures(){
  }
 }
 $('#officeMeasures').onclick=$('#ownMeasures').onclick=openMeasures;
-$('#closeMeasures').onclick=()=>measuresDialog.close();
+function closeMeasures(){
+ measuresDialog.close();
+ if(startupSetup){startupSetup=null;startupDialog.showModal()}
+}
+$('#closeMeasures').onclick=closeMeasures;
+measuresDialog.oncancel=e=>{if(startupSetup){e.preventDefault();closeMeasures()}};
 for(const [id,key] of [['#measuresAddWindow','windows'],['#measuresAddDoor','doors'],['#measuresAddRadiator','radiators'],['#measuresAddBoard','boards'],['#measuresAddOutlet','outlets']]){
  $(id).onclick=()=>{addMeasureRow(key,measureLists[key].preset);previewMeasures()};
 }
@@ -3070,7 +3104,14 @@ measuresForm.oninput=previewMeasures;
 measuresForm.onsubmit=e=>{
  e.preventDefault();
  try{
+  if(startupSetup?.room){finishStartupRoom();return}
   const {room,shape,c,shrunk}=measureCandidate();
+  if(startupSetup){
+   for(const select of setupFurnitureRows.querySelectorAll('select[name="wall"]')){
+    measureSetupWalls(select,shape,select.value);
+   }
+   Object.assign(startupSetup,{room,shape});renderMeasureStep();$('#measuresTitle').focus();return;
+  }
   const issue=ownRoom?ownFurnitureIssue(ownFurniture,room,shape):customLayout?customReason(customLayout,c):reason(dims,c);
   if(issue)return measureProblem(issue);
   if(ownRoom){ownMeasures=room;ownShape=shape}
@@ -3080,6 +3121,76 @@ measuresForm.onsubmit=e=>{
   measuresDialog.close();footerStatus('Raummasse im Entwurf'+(shrunk.length?' · Fenster verkleinert: '+shrunk.join(', '):'')+' · Nicht gespeichert.');
   renderPanel();
  }catch(error){measureProblem(error.message)}
+};
+function renderMeasureStep(){
+ const furnishing=!!startupSetup?.room;
+ $('#measureSetup').hidden=furnishing;
+ $('#setupNameLabel').hidden=!startupSetup;
+ $('#setupFurniture').hidden=$('#setupBack').hidden=!furnishing;
+ $('#measuresTitle').textContent=furnishing?'Möbel an den Wänden platzieren':startupSetup?'Raummasse und Einbauten':'Masse und Annahmen';
+ $('#measuresVariant').textContent=startupSetup?`Schritt ${furnishing?3:2} von 4`:
+  $('.title h1').textContent+' · Erst «Speichern» im Fuss sichert die Variante dauerhaft.';
+ $('#submitMeasures').textContent=furnishing?'Zum 3D-Planer':startupSetup?'Weiter zur Möblierung':'Masse übernehmen';
+ previewMeasures();
+}
+function readSetupFurniture(){
+ return [...setupFurnitureRows.children].map(row=>{
+  const {name,...fields}=readMeasures(row);
+  return {...fields,name:name.trim(),shelves:0,material:defaultMaterial};
+ });
+}
+function measureSetupWalls(select,shape,value){
+ select.replaceChildren(...shape.points.map((_,i)=>new Option('Wand '+(i+1)+' · '+printNumber.format(+roomWallAxes(shape,i).length.toFixed(1))+' cm',i)));
+ select.value=value;
+}
+function finishStartupRoom(){
+ const {room,shape}=startupSetup,furniture=readSetupFurniture(),issue=ownFurnitureIssue(furniture,room,shape);
+ if(issue)return measureProblem(issue);
+ if(roomLibrary.length>=50)return measureProblem('Es können höchstens 50 eigene Räume gespeichert werden.');
+ const saved={...room,id:crypto.randomUUID()};
+ if(furniture.length){
+  saved.savedFurniture='Erste Planung';saved.furnitureVariants=[{name:saved.savedFurniture,furniture}];
+ }
+ const rooms=[...roomLibrary,saved];
+ if(!storeRooms(rooms,saved,measureProblem))return;
+ roomLibrary=rooms;roomLoadIssue='';startupSetup=null;measuresDialog.close();showRoom(saved);
+}
+$('#setupBack').onclick=()=>{startupSetup.room=null;renderMeasureStep();$('#measuresTitle').focus()};
+$('#setupAddFurniture').onclick=()=>{
+ const {room,shape}=startupSetup;
+ if(setupFurnitureRows.children.length>=50)return measureProblem('Pro Variante sind höchstens 50 Möbel möglich.');
+ const group=document.createElement('fieldset'),legend=document.createElement('legend'),grid=document.createElement('div');
+ legend.textContent='Möbel';grid.className='measureGrid';group.append(legend,grid);setupFurnitureRows.append(group);
+ const label=document.createElement('label'),name=document.createElement('input');
+ Object.assign(name,{name:'name',value:'Möbel '+setupFurnitureRows.children.length,maxLength:48,required:true});
+ label.append('Bezeichnung',name);grid.append(label);
+ measureSetupWalls(measureSelect(grid,'Wand','wall',[],0),shape,0);
+ measureNumber(grid,'Abstand (cm)','offset',clearances(room).side,0);
+ measureNumber(grid,'Breite (cm)','width',60,20,110);
+ measureNumber(grid,'Höhe (cm)','height',min(160,room.height),30,240);
+ measureNumber(grid,'Tiefe (cm)','depth',40,15,85);
+ measureSelect(grid,'Front','mode',[['open','Offen'],['door','Tür']], 'open');
+ const remove=document.createElement('button');
+ remove.type='button';remove.textContent='Möbel entfernen';grid.append(remove);
+ remove.onclick=()=>{group.remove();previewMeasures();$('#setupAddFurniture').focus()};
+ previewMeasures();name.focus();
+};
+$('#startupNew').onclick=()=>{
+ startupSetup={room:null};setupFurnitureRows.replaceChildren();
+ $('#setupName').value='Mein Raum';
+ startupDialog.close();
+ openMeasureEditor({name:$('#setupName').value,height:250,walls:[{length:400,turn:0},{length:360,turn:90},{length:400,turn:90}],windows:[]});
+};
+$('#startupExample').onclick=()=>{
+ if(ownRoom){
+  if(!storeRooms(roomLibrary,null,message=>{const error=$('#startupProblem');error.textContent=message;error.hidden=false}))return;
+  showRoom(null);
+ }
+ startupDialog.close();
+};
+$('#startupContinue').onclick=()=>{
+ startupDialog.close();
+ if(!ownRoom){showRoomLibrary();roomDialog.showModal()}
 };
 $('#closeOwnFurniture').onclick=()=>editor(false);
 $('#addOwnFurniture').onclick=()=>{
@@ -4347,7 +4458,7 @@ function stepEyeLevel(up,wrap=false){
  if(next===undefined&&!wrap)return;
  y=next??levels[0];request()
 }
-window.addEventListener('keydown',e=>{if(gripDrag){if(e.key==='Escape')endGrip(false);return}if(variantDialog.open||measuresDialog.open||roomDialog.open||$('#mergeDialog').open||$('#widthDialog').open||e.target.matches?.("input,select,textarea")||e.target.isContentEditable)return;if(e.ctrlKey||e.altKey||e.metaKey)return;let k=e.key.toLowerCase();
+window.addEventListener('keydown',e=>{if(gripDrag){if(e.key==='Escape')endGrip(false);return}if(startupDialog.open||variantDialog.open||measuresDialog.open||roomDialog.open||$('#mergeDialog').open||$('#widthDialog').open||e.target.matches?.("input,select,textarea")||e.target.isContentEditable)return;if(e.ctrlKey||e.altKey||e.metaKey)return;let k=e.key.toLowerCase();
  if(!panorama&&(k==='x'||k==='c')){e.preventDefault();stepEyeLevel(k==='c');return}
  if(['w','s','a','d','q','e','arrowleft','arrowright','arrowup','arrowdown','pageup','pagedown'].includes(k)){e.preventDefault();start(k)}
  if(k==='r')go(0);if(/^[1-4]$/.test(k))go(+k-1);if(k==='escape'){if(editing)editor(false);toggle('help','info',false);toggle('plan','maptoggle',false)}});
@@ -4440,6 +4551,8 @@ $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docu
  catch(e){console.warn(e);await fallback()}
  const savedRoom=loadRooms();
  if(savedRoom)showRoom(savedRoom);
- resize();draw();$('#loading').hidden=true;setTimeout(hide,4800)
+ resize();draw();$('#loading').hidden=true;setTimeout(hide,4800);
+ $('#startupContinue').hidden=!roomLibrary.length;
+ startupDialog.showModal()
 })().catch(e=>{$('#loading').textContent='Bitte die HTML-Datei lokal in Chrome oder Edge öffnen.';console.error(e)})
 </script></html>
